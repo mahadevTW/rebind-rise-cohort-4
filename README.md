@@ -38,7 +38,8 @@ Then open http://127.0.0.1:8000/docs. The sections below explain each step and f
 rebind-rise-cohort-4/
 ├── app/
 │   ├── __init__.py
-│   └── main.py
+│   ├── chat.py      # OpenAI chat example
+│   └── main.py      # FastAPI app
 ├── .env.example
 ├── .env            # your local copy (git-ignored)
 └── requirements.txt
@@ -116,6 +117,19 @@ Open http://127.0.0.1:8000 and the API docs at http://127.0.0.1:8000/docs.
 
 Stop the server with `Ctrl+C`. Leave the virtual environment with `deactivate`.
 
+## OpenAI chat example
+
+`app/chat.py` holds a two-turn conversation with the OpenAI Responses API. It keeps the full history so the second question has the context of the first.
+
+1. Put your key in `.env`: `OPENAI_API_KEY=sk-...`
+2. Run it with the virtual environment activated:
+
+```bash
+python -m app.chat
+```
+
+Import `ask()` from `app.chat` to use it in your own code.
+
 ## Configuration
 
 Settings live in `.env` (copied from `.env.example`, never committed):
@@ -125,4 +139,5 @@ Settings live in `.env` (copied from `.env.example`, never committed):
 | `APP_NAME` | `rebind-rise-cohort-4` | Name shown by the API |
 | `HOST` | `127.0.0.1` | Address the server listens on |
 | `PORT` | `8000` | Port the server listens on |
-| `OPENAI_API_KEY` | placeholder | Your key, when you need it |
+| `OPENAI_API_KEY` | placeholder | Your OpenAI API key |
+| `OPENAI_MODEL` | `gpt-6.2-sol` | Model used by `app/chat.py` |
