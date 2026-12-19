@@ -1,3 +1,5 @@
+from hashlib import new
+
 from fastapi import FastAPI
 from openai import OpenAI
 from chat import openai_chat
@@ -14,14 +16,37 @@ openai_client = OpenAI(api_key=openai_api_key)
 def health():
     return {"status":"okay"}
 
+# if conversation_id comes as -1 from UI, assume it as new conversation being started
+# backed will create new conversation and while responding back it will send that newly created converdsation id
+# all cfollowup messages then should come with valid conversation_id
+
+
 @app.get("/chat")
-def chat(message: str):
-    response = openai_chat(message)
-    return {"reponse": response}
+def chat(message: str, conversation_id: int):
+    if conversation_id == -1:
+        from db.database import create_conversation
+        new_conversation_id = create_conversation(message)
+        conversation_id = new_conversation_id
+    response = openai_chat(message, conversation_id)
+    return {"response": response, "conversation_id": conversation_id}
+
+@app.get("/conversations")
+def list_conversations():
+    from db.database import list_conversations
+    conversations = list_conversations()
+    return {"conversations": conversations}
+
+@app.get("/messages/{conversation_id}")
+def list_messages(conversation_id: int):
+    from db.database import list_messages
+    messages = list_messages(conversation_id)
+    return {"messages": messages}
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="127.0.0.1", port=8000)
+    from db.database import create_tables
+    create_tables()
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
 
 
 
