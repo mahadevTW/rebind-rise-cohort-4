@@ -1,16 +1,27 @@
 from hashlib import new
 
-from fastapi import FastAPI
-from openai import OpenAI
-from chat import openai_chat
 import os
-# set environment variable from .env file
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from openai import OpenAI
 from dotenv import load_dotenv
+
 load_dotenv()
+
+from chat import openai_chat
 
 openai_api_key = os.getenv("OPENAI_API_KEY")
 app = FastAPI()
 openai_client = OpenAI(api_key=openai_api_key)
+
+from fastapi.templating import Jinja2Templates
+templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), "templates"))
+
+
+@app.get("/", response_class=HTMLResponse)
+def home(request: Request):
+    return templates.TemplateResponse(request=request, name="index.html")
 
 @app.get("/health")
 def health():
