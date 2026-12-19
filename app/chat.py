@@ -1,38 +1,29 @@
-"""Multi-turn chat with the OpenAI Responses API.
-
-Run from the project root:
-    python -m app.chat
-"""
-
 import os
-
-from dotenv import load_dotenv
 from openai import OpenAI
+openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+# every request is treated indepently by llm
+# models are stateless
+# they do not retain any memory of previous requests
 
-load_dotenv()  # reads OPENAI_API_KEY (and OPENAI_MODEL) from .env
+#  as builder of application, manager your own state and send the state which you want model to refer
 
-MODEL = os.getenv("OPENAI_MODEL", "gpt-6.2-sol")
+conversation_history = []
 
-client = OpenAI()
-
-history = [
-    {"role": "developer", "content": "You are a helpful Python coding assistant."}
-]
-
-
-def ask(question: str) -> str:
-    """Send a user message with the full history and remember the reply."""
-    history.append({"role": "user", "content": question})
-    response = client.responses.create(model=MODEL, input=history)
-    # Keep the complete model output so the next turn has full context
-    history.extend(response.output)
-    return response.output_text
-
-
-if __name__ == "__main__":
-    for question in [
-        "What is a Python class?",
-        "Explain inheritance with an example.",
-    ]:
-        print(f"\n>>> {question}\n")
-        print(ask(question))
+def openai_chat(message: str):
+    # append the incoming message to the conversation history
+    conversation_history.append({"role": "user", "content": message})
+    
+    # make api call open ai server [intelligence layer]
+    # receive the response back and send it back to our consumer
+    
+    print(f"request data getting sent to llm {conversation_history}", )
+    
+    response = openai_client.responses.create(
+        model="gpt-4o-mini",
+        instructions="you are helpful assitance",
+        input=conversation_history
+    )
+    output = response.output_text
+    # append the model's response to the conversation history
+    conversation_history.append({"role": "assistant", "content": output})
+    return output
