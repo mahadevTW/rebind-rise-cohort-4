@@ -16,6 +16,8 @@ def create_tables():
     CREATE TABLE IF NOT EXISTS conversations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
+        compacted_messages TEXT,
+        last_compacted_message_id INTEGER,
         timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """)
@@ -31,6 +33,15 @@ def create_tables():
     """)
     connection.commit()
     connection.close()
+
+# return conversation details for given conversation_id
+def get_conversation(conversation_id):
+    connection = get_db()
+    cursor = connection.cursor()
+    cursor.execute("SELECT * FROM conversations WHERE id = ?", (conversation_id,))
+    conversation = cursor.fetchone()
+    connection.close()
+    return dict(conversation) if conversation else None
 
 # create conversation and return its id
 def create_conversation(title):
@@ -48,6 +59,23 @@ def insert_message(conversation_id, message, role, tokens):
     cursor.execute("INSERT INTO messages (conversation_id, message, role, tokens) VALUES (?, ?, ?, ?)", (conversation_id, message, role, tokens))
     connection.commit()
     connection.close()
+
+# update conversation with compacted messages and last message id
+def update_compacted_messages(conversation_id, compacted_messages, last_compacted_message_id):
+    connection = get_db()
+    cursor = connection.cursor()
+    cursor.execute("UPDATE conversations SET compacted_messages = ?, last_compacted_message_id = ? WHERE id = ?", (compacted_messages, last_compacted_message_id, conversation_id))
+    connection.commit()
+    connection.close()
+
+# list messages after given message_id for given conversation_id
+def list_messages_after(conversation_id, message_id):
+    connection = get_db()
+    cursor = connection.cursor()
+    cursor.execute("SELECT * FROM messages WHERE conversation_id = ? AND id > ? ORDER BY timestamp ASC", (conversation_id, message_id))
+    messages = cursor.fetchall()
+    connection.close()
+    return [dict(message) for message in messages]
     
 # list all messages under a given conversation_id
 # return it as list of dictionaries
