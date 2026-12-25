@@ -25,6 +25,7 @@ def create_tables():
         conversation_id INTEGER NOT NULL,
         message TEXT NOT NULL,
         role TEXT NOT NULL,
+        tokens INTEGER,
         timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """)
@@ -38,13 +39,13 @@ def create_conversation(title):
     cursor.execute("INSERT INTO conversations (title) VALUES (?)", (title,))
     connection.commit()
     conversation_id = cursor.lastrowid
-    connection.close()
+    connection.close() 
     return conversation_id
 
-def insert_message(conversation_id, message, role):
+def insert_message(conversation_id, message, role, tokens):
     connection = get_db()
     cursor = connection.cursor()
-    cursor.execute("INSERT INTO messages (conversation_id, message, role) VALUES (?, ?, ?)", (conversation_id, message, role))
+    cursor.execute("INSERT INTO messages (conversation_id, message, role, tokens) VALUES (?, ?, ?, ?)", (conversation_id, message, role, tokens))
     connection.commit()
     connection.close()
     

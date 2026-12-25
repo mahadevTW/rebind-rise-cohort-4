@@ -129,6 +129,16 @@
       padding-left: 0;
       white-space: normal;
     }
+    .message .bubble { min-width: 0; }
+    .tokens {
+      flex: 0 0 auto;
+      align-self: flex-end;
+      margin: 0 8px;
+      color: var(--muted);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    .user .tokens { order: -1; }
     .markdown > :first-child { margin-top: 0; }
     .markdown > :last-child { margin-bottom: 0; }
     .markdown p { margin: 0 0 14px; }
@@ -430,7 +440,15 @@
       return output.join("");
     }
 
-    function addMessage(role, content) {
+    function setTokens(row, role, tokens) {
+      if (tokens == null) return;
+      const label = document.createElement("span");
+      label.className = "tokens";
+      label.textContent = `${tokens} ${role === "user" ? "input" : "output"} tokens`;
+      row.appendChild(label);
+    }
+
+    function addMessage(role, content, tokens) {
       const row = document.createElement("div");
       row.className = `message ${role === "user" ? "user" : "assistant"}`;
       const bubble = document.createElement("div");
@@ -442,7 +460,9 @@
         bubble.innerHTML = renderMarkdown(content);
       }
       row.appendChild(bubble);
+      setTokens(row, role, tokens);
       messageList.appendChild(row);
+      return row;
     }
 
     function setSending(value) {
@@ -490,7 +510,7 @@
         activeConversationId = conversationId;
         messageList.replaceChildren();
         welcome.hidden = true;
-        data.messages.forEach((message) => addMessage(message.role, message.message));
+        data.messages.forEach((message) => addMessage(message.role, message.message, message.tokens));
         renderConversations();
         document.body.classList.remove("sidebar-open");
         input.focus();
@@ -531,7 +551,7 @@
 
       setError();
       welcome.hidden = true;
-      addMessage("user", message);
+      const userRow = addMessage("user", message);
       input.value = "";
       input.style.height = "auto";
       setSending(true);
@@ -551,7 +571,8 @@
         if (!response.ok) throw new Error("The assistant could not respond. Please try again.");
         const data = await response.json();
         typing.remove();
-        addMessage("assistant", data.response);
+        setTokens(userRow, "user", data.input_tokens);
+        addMessage("assistant", data.response, data.output_tokens);
         activeConversationId = data.conversation_id;
         await loadConversations();
       } catch (error) {

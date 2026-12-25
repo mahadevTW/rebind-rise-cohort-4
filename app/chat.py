@@ -15,20 +15,24 @@ def openai_chat(message: str, conversation_id: int):
     # pull all messages under the given conversation_id
     # pass it to llm
     # retrive the response from llm
-    # insert llm response into the messages table
     
-    insert_message(conversation_id, message, "user")
+    # retrive older messages from table
     all_messages = list_messages(conversation_id)
     ch = [{"role": msg["role"], "content": msg["message"]} for msg in all_messages]
+    # append current message to conversation history
+    ch.append({"role": "user", "content": message})
     # make api call open ai server [intelligence layer]
     # receive the response back and send it back to our consumer
     # print(f"request data getting sent to llm {conversation_history}", )
     response = openai_client.responses.create(
         model="gpt-4o-mini",
-        instructions="you are helpful assitance",
+        instructions="you are helpful assitance to my emploees, and you are expected to respond like HR Person, any question outside of your domain, refrain to answer and politly deni that",
         input=ch
     )
+    print(f"Response from LLM {response.usage}")
+    print(f"Input tokens {response.usage.input_tokens}, Output tokens {response.usage.output_tokens}")
     output = response.output_text
     # append the model's response to the conversation history
-    insert_message(conversation_id, output, "assistant")
-    return output
+    insert_message(conversation_id, message, "user", response.usage.input_tokens)
+    insert_message(conversation_id, output, "assistant",response.usage.output_tokens)
+    return {"output": output, "input_tokens": response.usage.input_tokens, "output_tokens": response.usage.output_tokens}

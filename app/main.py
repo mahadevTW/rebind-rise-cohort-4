@@ -39,7 +39,7 @@ def chat(message: str, conversation_id: int):
         new_conversation_id = create_conversation(message)
         conversation_id = new_conversation_id
     response = openai_chat(message, conversation_id)
-    return {"response": response, "conversation_id": conversation_id}
+    return {"response": response["output"], "conversation_id": conversation_id, "input_tokens": response["input_tokens"], "output_tokens": response["output_tokens"]}
 
 @app.get("/conversations")
 def list_conversations():
